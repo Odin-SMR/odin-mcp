@@ -30,10 +30,10 @@ They require internet access, but no AWS account, profile or login.
 ### From a versioned release
 
 Download a wheel from [GitHub Releases](https://github.com/Odin-SMR/odin-mcp/releases).
-For version 0.2.1, install the published wheel in an isolated tool environment:
+For version 0.2.2, install the published wheel in an isolated tool environment:
 
 ```sh
-uv tool install --python 3.13 https://github.com/Odin-SMR/odin-mcp/releases/download/v0.2.1/odin_mcp-0.2.1-py3-none-any.whl
+uv tool install --python 3.13 https://github.com/Odin-SMR/odin-mcp/releases/download/v0.2.2/odin_mcp-0.2.2-py3-none-any.whl
 ```
 
 If an older version is already installed, add `--force` to the `uv tool install`
