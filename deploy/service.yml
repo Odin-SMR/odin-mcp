@@ -1,0 +1,159 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Anonymous stateless MCP over a throttled HTTP API and a versioned Lambda alias.
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@2
+Parameters:
+  HostedZoneId:
+    Type: AWS::Route53::HostedZone::Id
+    Description: Public Route 53 zone for odin-smr.org
+  InitialImageDigest:
+    Type: String
+    AllowedPattern: 'sha256:[a-f0-9]{64}'
+    Description: Immutable ECR digest used to initialize the function
+  InitialReleaseTag:
+    Type: String
+    AllowedPattern: 'bootstrap|v[0-9]+\.[0-9]+\.[0-9]+'
+Resources:
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/odin-mcp
+      RetentionInDays: 14
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: The data client uses anonymous public HTTPS.
+        must: Restrict the execution role to its own CloudWatch log streams.
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: WriteOwnLogs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['logs:CreateLogStream', 'logs:PutLogEvents']
+                Resource: !GetAtt FunctionLogs.Arn
+  Server:
+    Type: AWS::Lambda::Function
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Native Arrow dependencies are packaged in the release container.
+        must: Keep runtime, concurrency and public archive work bounded.
+    Properties:
+      FunctionName: odin-mcp
+      Role: !GetAtt RuntimeRole.Arn
+      PackageType: Image
+      Code:
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.${AWS::URLSuffix}/odin-mcp@${InitialImageDigest}'
+      Architectures: [x86_64]
+      Timeout: 26
+      MemorySize: 1024
+      ReservedConcurrentExecutions: 2
+      Environment:
+        Variables:
+          ODIN_OPERATION_TIMEOUT_SECONDS: '15'
+          ODIN_MAX_FILES_PER_READ: '2'
+          ODIN_MAX_FILE_BYTES: '16777216'
+          ODIN_MAX_DOWNLOAD_BYTES: '33554432'
+          ODIN_MAX_DECODED_BYTES: '33554432'
+          ODIN_MAX_OUTPUT_BYTES: '262144'
+          OPENBLAS_NUM_THREADS: '1'
+  InitialVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref Server
+      Description: !Ref InitialReleaseTag
+  Live:
+    Type: AWS::Lambda::Alias
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Release automation promotes smoke-tested immutable versions.
+        must: Preserve this alias across releases. The initial values only seed the service.
+    Properties:
+      Name: live
+      FunctionName: !Ref Server
+      FunctionVersion: !GetAtt InitialVersion.Version
+      Description: !Ref InitialReleaseTag
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: odin-mcp
+      ProtocolType: HTTP
+      DisableExecuteApiEndpoint: true
+  Integration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationMethod: POST
+      IntegrationUri: !Ref Live
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 30000
+  Route:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: ANY /mcp
+      AuthorizationType: NONE
+      Target: !Sub 'integrations/${Integration}'
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref Api
+      StageName: '$default'
+      AutoDeploy: true
+      DefaultRouteSettings:
+        DetailedMetricsEnabled: false
+        ThrottlingRateLimit: 2
+        ThrottlingBurstLimit: 4
+  Permission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Live
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/$default/*/mcp'
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: mcp.odin-smr.org
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - DomainName: mcp.odin-smr.org
+          HostedZoneId: !Ref HostedZoneId
+  Domain:
+    Type: AWS::ApiGatewayV2::DomainName
+    Properties:
+      DomainName: mcp.odin-smr.org
+      DomainNameConfigurations:
+        - CertificateArn: !Ref Certificate
+          EndpointType: REGIONAL
+          SecurityPolicy: TLS_1_2
+  Mapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Properties:
+      ApiId: !Ref Api
+      DomainName: !Ref Domain
+      Stage: !Ref Stage
+  Address:
+    Type: AWS::Route53::RecordSet
+    DependsOn: [Mapping, Permission, Route]
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: mcp.odin-smr.org.
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt Domain.RegionalDomainName
+        HostedZoneId: !GetAtt Domain.RegionalHostedZoneId
+Outputs:
+  Endpoint:
+    Value: 'https://mcp.odin-smr.org/mcp'

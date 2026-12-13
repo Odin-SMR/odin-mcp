@@ -2,18 +2,35 @@
 
 [![Tests](https://github.com/Odin-SMR/odin-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Odin-SMR/odin-mcp/actions)
 
-A local [Model Context Protocol](https://modelcontextprotocol.io/) server for
-researchers working with Odin SMR Level 2 observations. It provides cited analysis
-methods, dataset-layout guidance and anonymous HTTPS data-discovery and Parquet tools to your
-AI application.
+Odin MCP connects your AI application to Odin SMR Level 2 observations. It
+offers cited research guidance, public file discovery and bounded Parquet
+previews. Your application supplies the model.
 
-The server runs on your computer over **stdio**. Your AI application supplies the
-model; this package makes no LLM calls, needs no LLM API key, and does not submit
-AWS analysis jobs. No AWS credentials or API keys are needed. Guidance and schema resources also
-work without network access after installation. Your AI application's model may still use a
-remote provider, including for tool results sent to it.
+## Connect to the hosted server
 
-## Requirements
+Use a desktop MCP client or an assistant that connects from its own server.
+Add a remote MCP server with these settings:
+
+| Setting | Value |
+| --- | --- |
+| Name | `odin-mcp` |
+| Transport | Streamable HTTP |
+| URL | `https://mcp.odin-smr.org/mcp` |
+| Authentication | None |
+
+In VS Code, run **MCP: Add Server**, choose **HTTP**, and enter the URL.
+Enable the server and ask “Use Odin MCP to list its research topics.” Inspect the
+tool call to verify the connection. [VS Code instructions](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
+
+Hosted requests send tool arguments, including any text you put in the analysis
+prompt, to the Odin service. Use public research inputs. Your AI application may
+also send tool results to its model provider. The service fetches catalog-listed
+files through anonymous HTTPS. It has no model or user accounts.
+
+## Local installation requirements
+
+For clients that launch the server over stdio, install it on the computer where
+the client runs. This also lets you use the bundled guidance offline.
 
 - CPython **3.10–3.14**. Python 3.15 is not yet supported by this package's tested
   PyArrow stack. The source checkout defaults to Python 3.13.
@@ -30,7 +47,8 @@ They require internet access, but no AWS account, profile or login.
 ### From a versioned release
 
 Download a wheel from [GitHub Releases](https://github.com/Odin-SMR/odin-mcp/releases).
-For version 0.2.2, install the published wheel in an isolated tool environment:
+Choose a version and copy its wheel URL. This example installs the published
+0.2.2 local server in an isolated tool environment:
 
 ```sh
 uv tool install --python 3.13 https://github.com/Odin-SMR/odin-mcp/releases/download/v0.2.2/odin_mcp-0.2.2-py3-none-any.whl
@@ -65,7 +83,7 @@ interpreter, pass `--python 3.12` (for example) to `uv sync`.
 The pip alternative is `python -m pip install .` in an activated virtual environment;
 that command does not use `uv.lock`.
 
-## Connect your AI application
+## Connect your local installation
 
 Add a local MCP server in the application's settings:
 
@@ -82,25 +100,9 @@ on Linux/macOS, or `C:\path\to\odin-mcp\.venv\Scripts\odin-mcp.exe` on Windows.
 Use a path in the environment where the client launches processes. A Windows
 application needs its supported WSL integration to launch a server installed in WSL.
 
-For example, merge the following into VS Code's `.vscode/mcp.json`, replacing the
-command with your installed executable:
-
-```json
-{
-  "servers": {
-    "odin-mcp": {
-      "type": "stdio",
-      "command": "/absolute/path/to/odin-mcp/.venv/bin/odin-mcp",
-      "args": []
-    }
-  }
-}
-```
-
-Other clients have different configuration formats. Follow your client's local
-MCP instructions; [VS Code's guide](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
-explains its setup and tool-selection workflow. Start/enable the server and accept
-the client's normal trust prompt. Restart it after installing an update.
+In VS Code, run **MCP: Add Server** and choose **Command (stdio)**. Enter the
+installed executable. Start the server and review your client's trust prompt.
+Restart the server after installing an update.
 
 The client launches and manages the process. There is no HTTP port to expose and
 no separate terminal server to keep running. Running `odin-mcp` manually waits
@@ -125,6 +127,9 @@ agent. Script execution and figure generation require a notebook or a client wit
 code-execution capability. These knowledge tools do not run scientific analyses.
 
 ## Capabilities
+
+The table describes network use by the server. Hosted connections always
+require internet access from the client.
 
 | Tools | Purpose | Needs internet? |
 | --- | --- | --- |
@@ -159,9 +164,8 @@ validation of arbitrary measurements.
 The data tools use the public JSON discovery endpoints
 [`/parquet/archive/index.json`](https://odin-smr.org/parquet/archive/index.json)
 and [`/parquet/catalog.json`](https://odin-smr.org/parquet/catalog.json), then read
-selected public Parquet files over HTTPS. Discovery and numerical decoding happen
-on the researcher's machine. No AWS SDK, credentials, signed requests or cloud
-analysis jobs are involved.
+selected public Parquet files over HTTPS. Discovery and decoding run inside the server you selected. Both transports use
+the same public catalogs, file validators and scientific metadata.
 
 The archive index is a dated metadata snapshot. Its file inventory is not a
 scientific-completeness or quality guarantee. The separate catalog identifies
@@ -205,7 +209,7 @@ Rediscover files through the HTTPS tools; do not mechanically rewrite S3 URIs.
 Remove `ODIN_AWS_PROFILE` and `ODIN_BUCKET` from client settings: they are no longer
 used. Research tools, resources and the planning prompt remain available offline.
 
-## Configuration
+## Local configuration
 
 Set optional environment variables on the client's MCP server entry:
 
@@ -235,8 +239,8 @@ MCP clients may receive the same result as both text and structured content, so
 the protocol message can exceed the logical JSON limit. The decoding guard uses Parquet metadata; it is not an operating-system memory
 limit or a hard interruption of native decoding. Narrow an oversized request or
 use a separate scientific script. Results report the applied limits and transfer
-work so clients can distinguish row sampling from download volume. There is no
-hosted team-login flow, remote job execution or autonomous reviewer in this version.
+work so clients can distinguish row sampling from download volume. The hosted
+service sets its own limits. Larger reads can use the published file URLs.
 
 ## Development and releases
 
@@ -249,7 +253,7 @@ Tests use synthetic fixtures or mocked archive operations, and verify guidance
 without network access. CI covers supported Python versions and checks built
 packages. See [the maintainer guide](docs/agent-guide.md) and
 [release procedures](docs/releasing.md) for the build, secret scan, artifact checks
-and tagged GitHub release workflow.
+and automatic deployment of released versions.
 
 For manual tool inspection, run `npx @modelcontextprotocol/inspector` and connect
 using stdio with the same executable and no arguments. Guidance inspection needs

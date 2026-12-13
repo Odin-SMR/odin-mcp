@@ -1,7 +1,7 @@
 # Generic instructions for an LLM using Odin MCP
 
 Copy the instructions below into your assistant's project instructions or give it
-this document when starting an Odin analysis. The assistant needs the local Odin
+this document when starting an Odin analysis. The assistant needs a hosted or local Odin
 MCP connection to use the named tools. Reading this file does not install tools or
 give the assistant permission to download data, execute code or spend money.
 
