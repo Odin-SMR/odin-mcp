@@ -9,5 +9,7 @@ COPY dist/*.whl ./
 RUN uv pip install --no-cache --target /package --no-deps ./*.whl
 
 FROM public.ecr.aws/lambda/python:3.13-x86_64@sha256:d6b7861ea052425f39fba0b227c12916669899038643731802f278c604e964e3
+# Apply RPM security fixes from an immutable Amazon Linux repository snapshot.
+RUN dnf --releasever=2023.12.20261211 -y upgrade && dnf clean all
 COPY --from=dependencies /package/ ${LAMBDA_TASK_ROOT}/
 CMD ["odin_mcp.hosted.handler"]

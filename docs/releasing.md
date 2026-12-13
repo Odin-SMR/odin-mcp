@@ -90,8 +90,10 @@ immutable owner/repository IDs, a version tag and the reusable workflow on
 `main`. Only this job can obtain the deployment credentials. The role can push
 to the Odin MCP ECR repository and promote code for this one function.
 Protect review access to `main`, the release workflows and release tags.
-For runtime security updates, review the Dockerfile base digests and `uv.lock`
-and publish a new version. ECR scanning runs on image push.
+For runtime security updates, review the Dockerfile base digests, its pinned
+Amazon Linux 2023 repository release, and `uv.lock`. Publish a new version and
+check the ECR scan of the final image digest. The final image upgrades its RPMs
+from the specified repository snapshot. [Amazon Linux deterministic updates](https://docs.aws.amazon.com/linux/al2023/ug/deterministic-upgrades.html)
 [GitHub OIDC subject formats](https://docs.github.com/en/actions/reference/security/oidc)
 · [IAM condition keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html)
 
