@@ -1,0 +1,91 @@
+name: Deploy hosted MCP
+
+on: workflow_call
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    if: github.repository_id == '1458661311' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      image: ${{ steps.build.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the stable release and main ancestry before running tagged code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "$GITHUB_REF^{commit}")"
+          git merge-base --is-ancestor HEAD origin/main
+          gh release view "$GITHUB_REF_NAME" --json isDraft,isPrerelease,tagName |
+            jq -e --arg tag "$GITHUB_REF_NAME" '.isDraft == false and .isPrerelease == false and .tagName == $tag'
+          gh release download "$GITHUB_REF_NAME" --dir dist
+          python3 scripts/check_release.py --tag "$GITHUB_REF_NAME" --require-main --verify-checksums
+      - id: build
+        name: Build and exercise the release wheel in the Lambda image
+        run: |
+          set -euo pipefail
+          docker buildx build --platform linux/amd64 --provenance=false --load \
+            --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+            --tag odin-mcp:candidate .
+          python3 deploy/probe.py event |
+            docker run --rm --network none --read-only --tmpfs /tmp -i --entrypoint python odin-mcp:candidate \
+              -c 'from odin_mcp.hosted import handler; import json, sys; print(json.dumps(handler(json.load(sys.stdin), None)))' |
+            python3 deploy/probe.py verify-proxy
+          docker image save odin-mcp:candidate | gzip -1 > "$RUNNER_TEMP/odin-mcp-image.tar.gz"
+          echo "image=$(docker image inspect --format '{{.Id}}' odin-mcp:candidate)" >> "$GITHUB_OUTPUT"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lambda-image-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/odin-mcp-image.tar.gz
+          compression-level: 0
+          retention-days: 7
+
+  promote:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: odin-mcp-production
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.image.outputs.artifact }}
+          path: ${{ runner.temp }}/release-image
+          merge-multiple: true
+      - name: Load the verified container without executing it
+        env:
+          IMAGE_ID: ${{ needs.image.outputs.image }}
+        run: |
+          docker image load --input "$RUNNER_TEMP/release-image/odin-mcp-image.tar.gz"
+          test "$(docker image inspect --format '{{.Id}}' odin-mcp:candidate)" = "$IMAGE_ID"
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
+        with:
+          aws-region: eu-north-1
+          allowed-account-ids: '991049544436'
+          role-to-assume: arn:aws:iam::991049544436:role/odin-mcp-release
+          role-session-name: odin-mcp-${{ github.run_id }}
+          role-duration-seconds: 1800
+      - name: Promote the immutable release
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: bash deploy/promote.sh

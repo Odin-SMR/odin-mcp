@@ -48,3 +48,10 @@ jobs:
           gh release create "$RELEASE_TAG"
           dist/*.whl dist/*.tar.gz dist/SHA256SUMS
           --verify-tag --title "$RELEASE_TAG" --generate-notes
+
+  deploy:
+    needs: publish
+    permissions:
+      contents: read
+      id-token: write
+    uses: Odin-SMR/odin-mcp/.github/workflows/deploy.yml@main

@@ -1,11 +1,12 @@
 # Maintainer guide
 
-This repository owns a local stdio MCP server and bundled Odin SMR Level 2
-research guidance. It does not host a model, run retrievals or submit cloud jobs.
+This repository owns the hosted HTTP and local stdio transports for Odin MCP and the
+bundled Odin SMR Level 2 research guidance. It does not host a model, run retrievals or submit cloud jobs.
 
 ## Source map
 
 - `odin_mcp/server.py`: FastMCP resources, tools, prompt and stdio entry point.
+- `odin_mcp/hosted.py`: stateless Lambda handler for the public MCP endpoint.
 - `odin_mcp/research.py` and `odin_mcp/research/`: offline topic lookup, search,
   citations and analysis-planning instructions.
 - `odin_mcp/schema_resource.py`: reference layout, not a universal release schema.
