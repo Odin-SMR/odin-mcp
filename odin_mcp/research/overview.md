@@ -22,7 +22,8 @@ For greenhouse-gas research, useful starting questions concern N2O transport and
 | Research question | Start with | Then read |
 | --- | --- | --- |
 | What is in one scan? | `odin-contract`, `quality-screening` | `plot-atlas` recipes 1–3 |
-| Where and when do we have usable measurements? | `plot-atlas` recipes 4–5 | `workflow` |
+| How many L1 scans have a published L2 retrieval? | `measurement-coverage` | `odin-contract` for scan identities |
+| Where and when do we have usable measurements? | `measurement-coverage`, `quality-screening` | `plot-atlas` recipes 4–5 |
 | What is the seasonal/latitudinal structure? | `plot-atlas` recipes 6–8 | `climatology-trends` |
 | Does Odin agree with MLS, ACE-FTS or a model? | `averaging-comparisons` | `plot-atlas` recipes 9–11 |
 | Is there a long-term change? | `climatology-trends` | `quality-screening`, `plot-atlas` recipe 12 |

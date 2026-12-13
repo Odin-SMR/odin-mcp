@@ -72,6 +72,19 @@ def test_search_finds_scan_profile_lookup(query):
     assert "iodd2020" in content["source_ids"]
 
 
+@pytest.mark.parametrize(("query", "topic_id"), [
+    ("How many measurements were taken?", "measurement-coverage"),
+    ("spectra per scan", "measurement-coverage"),
+    ("What is the relationship between L1 and L2?", "measurement-coverage"),
+    ("How do I measure coverage?", "measurement-coverage"),
+    ("spatial coverage", "measurement-coverage"),
+    ("measurement response", "quality-screening"),
+])
+def test_search_routes_counting_and_coverage_questions(query, topic_id):
+    match, = search_research_guidance(query, limit=1)["results"]
+    assert match["id"] == topic_id
+
+
 def test_species_search_does_not_match_inside_unrelated_words(monkeypatch):
     from odin_mcp import research
 
@@ -148,5 +161,7 @@ def test_offline_mcp_protocol(monkeypatch):
             assert "do not perform numerical analysis" in text
             assert "linear versus log" in text
             assert "thresholds must not be invented" in text
+            coverage_prompt = await session.get_prompt("plan_odin_analysis", {"question": "How many L1 scans have L2 retrievals?"})
+            assert "odin://research/topics/measurement-coverage" in coverage_prompt.messages[0].content.text
 
     anyio.run(exercise)

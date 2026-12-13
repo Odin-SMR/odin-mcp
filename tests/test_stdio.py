@@ -63,6 +63,7 @@ def test_console_stdio_without_credentials_or_external_network(tmp_path):
                 async with ClientSession(reader, writer, read_timeout_seconds=timedelta(seconds=20)) as session:
                     initialized = await session.initialize()
                     assert initialized.serverInfo.name == "odin-level2"
+                    assert "measurement-coverage" in initialized.instructions
                     tools = await session.list_tools()
                     assert "search_research_guidance_tool" in {tool.name for tool in tools.tools}
                     guide = await session.read_resource("odin://research/guide")
@@ -71,6 +72,14 @@ def test_console_stdio_without_credentials_or_external_network(tmp_path):
                     assert not result.isError
                     assert result.structuredContent["ok"]
                     assert result.structuredContent["data"]["results"]
+                    topic_id = "measurement-coverage"
+                    result = await session.call_tool("get_research_topic_tool", {"topic_id": topic_id})
+                    assert not result.isError and result.structuredContent["ok"]
+                    topic = result.structuredContent["data"]
+                    resource = await session.read_resource(topic["uri"])
+                    assert topic["markdown"] == resource.contents[0].text
+                    assert "l1-statistics-manifest" in topic["source_ids"]
+                    assert "l2-counts-manifest" in topic["source_ids"]
                     prompt = await session.get_prompt("plan_odin_analysis", {"question": "Plan a seasonal comparison"})
                     assert prompt.messages
 

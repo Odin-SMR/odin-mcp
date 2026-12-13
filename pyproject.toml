@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "odin-mcp"
-version = "0.3.0"
+version = "0.3.1"
 description = "MCP server for Odin Level 2 data access and source-linked research guidance"
 readme = "README.md"
 requires-python = ">=3.10,<3.15"

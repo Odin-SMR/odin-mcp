@@ -21,7 +21,13 @@ from odin_mcp.research import (
 from odin_mcp.catalog import Catalog, PartitionFilters
 from odin_mcp.schema_resource import dataset_schema_json, dataset_schema_markdown
 
-mcp = FastMCP("odin-level2")
+mcp = FastMCP(
+    "odin-level2",
+    instructions=(
+        'For measurement counts, L1/L2 relationships or coverage, call '
+        'get_research_topic_tool("measurement-coverage") for count definitions and public sources.'
+    ),
+)
 
 
 @mcp.resource("odin://dataset/schema")
@@ -71,7 +77,7 @@ def _error(message: str) -> dict[str, Any]:
 
 @mcp.resource("odin://research/guide", mime_type="text/markdown")
 def research_guide_resource() -> str:
-    """Start here: source-linked Odin L2 plots, methods and scientific paradigms."""
+    """Start here for Odin measurement counts, coverage and L2 research methods."""
     return get_research_topic("overview")["markdown"]
 
 
@@ -104,7 +110,7 @@ def list_research_topics_tool() -> dict[str, Any]:
 
 @mcp.tool(annotations=_RESEARCH_ANNOTATIONS)
 def get_research_topic_tool(topic_id: str) -> dict[str, Any]:
-    """Read a documented plot/method topic and citations; does not analyse data."""
+    """Read a research topic and its sources, including measurement-coverage for L1/L2 counts."""
     try:
         return _ok(get_research_topic(topic_id))
     except ValueError as exc:
@@ -113,7 +119,7 @@ def get_research_topic_tool(topic_id: str) -> dict[str, Any]:
 
 @mcp.tool(annotations=_RESEARCH_ANNOTATIONS)
 def search_research_guidance_tool(query: str, limit: StrictInt = 5) -> dict[str, Any]:
-    """Search local literature guidance and aliases; return up to 8 cited snippets.
+    """Search bundled archive and literature guidance, including measurement counts and coverage.
 
     No AWS credentials, web request or numerical analysis is needed.
     """

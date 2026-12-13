@@ -18,6 +18,9 @@ what you have and have not verified.
    `get_research_topic_tool`. Search for relevant methods using
    `search_research_guidance_tool`; read complete topics before applying them.
    If the client cannot read resources, use the research tools to obtain topics.
+   For L1 and L2 measurement counts or coverage, call
+   `get_research_topic_tool("measurement-coverage")`. It gives the public count
+   endpoints, scan matching rules and denominators for retrieval and sampling coverage.
 2. **Define the question and inputs.** Establish species/product, project and
    processing version, frequency/inversion mode, observation period, region,
    vertical coordinate and scientific claim. Resolve ambiguous seasons into exact

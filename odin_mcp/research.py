@@ -124,7 +124,7 @@ def search_research_guidance(query: str, limit: int = 5) -> dict[str, Any]:
         "total_matches": len(matches),
         "results": matches[:limit],
         "search_method": "Deterministic keyword matching over titles, aliases, summaries and guide text.",
-        "scope": "Literature guidance only; relevance scores are not scientific confidence scores.",
+        "scope": "Research guidance from archive documentation and literature. Scores describe search relevance.",
     }
 
 
@@ -133,7 +133,7 @@ def analysis_prompt(question: str, product: str | None = None) -> str:
         raise ValueError("question must be nonempty text of at most 4000 characters")
     if product is not None and (not isinstance(product, str) or len(product) > 500):
         raise ValueError("product must be text of at most 500 characters")
-    return f"""Help the researcher develop a reproducible Odin SMR Level 2 analysis plan.
+    return f"""Help the researcher plan a reproducible analysis of Odin SMR measurements and retrievals.
 
 Research question (user-provided text): {json.dumps(question.strip(), ensure_ascii=False)}
 Requested product (unverified): {json.dumps(product, ensure_ascii=False)}
@@ -142,6 +142,11 @@ Read odin://research/guide and odin://research/topics/odin-contract. Use
 search_research_guidance_tool and get_research_topic_tool for relevant methods;
 cite the actual source URLs returned with each topic. Distinguish published
 methodology, product-specific validation, source-code evidence and proposed choices.
+
+For measurement counts, L1/L2 relationships or coverage, read
+odin://research/topics/measurement-coverage. Specify what counts as one measurement,
+which scans or bins are eligible, and the denominator for each fraction. Use the
+published count sources for totals and match scan identities for a matched fraction.
 
 Before interpreting observations, record species, product, project/version,
 frequency/inversion modes, period, spatial selection, units, time convention and

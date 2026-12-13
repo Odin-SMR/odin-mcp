@@ -48,10 +48,10 @@ They require internet access, but no AWS account, profile or login.
 
 Download a wheel from [GitHub Releases](https://github.com/Odin-SMR/odin-mcp/releases).
 Choose a version and copy its wheel URL. This example installs the published
-0.2.2 local server in an isolated tool environment:
+0.3.1 local server in an isolated tool environment:
 
 ```sh
-uv tool install --python 3.13 https://github.com/Odin-SMR/odin-mcp/releases/download/v0.2.2/odin_mcp-0.2.2-py3-none-any.whl
+uv tool install --python 3.13 https://github.com/Odin-SMR/odin-mcp/releases/download/v0.3.1/odin_mcp-0.3.1-py3-none-any.whl
 ```
 
 If an older version is already installed, add `--force` to the `uv tool install`
@@ -115,7 +115,10 @@ Ask your assistant:
 
 > Use Odin's list_research_topics_tool to show the available analysis topics.
 
-The bundled guide has eight topics, 15 plot recipes and a source bibliography. Then try:
+The bundled guide has nine topics, 15 plot recipes and a source bibliography. Try:
+
+> Read the measurement-coverage topic. How would I count L1 scans on a UTC day,
+> find how many have a published L2 retrieval, and measure coverage for that mode?
 
 > Use the Odin research guidance to explain the dataset layout and help me write
 > a Python script comparing seasonal N2O profiles. Explain quality screening,
