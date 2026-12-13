@@ -20,6 +20,14 @@ Pressure plots conventionally decrease upward on a logarithmic axis. Height, pre
 
 The writer retains a same-product averaging-kernel block, not the entire multi-state retrieval matrix. Diagonal-derived errors are not full covariance matrices. Never reconstruct off-diagonal correlations from those errors.
 
+## Find the ZPT background atmosphere for a scan
+
+The public API calls the scan's ZPT profile `ptz`. To find it from a monthly L2 NetCDF file, take the integer `ScanID` at the selected time index and the global attribute `observation_frequency_mode`. For an L2 Parquet selection, use its scan identifier and frequency-mode partition. Keep the L2 project, product and processing version with the lookup. [L2 file format, section 2.3.4](https://odin-smr.org/documents/L2_DATA.pdf#page=7)
+
+1. Open `https://odin-smr.org/rest_api/v5/level1/{freqmode}/{scanid}/Log/` and follow `Data.URLS["URL-ptz"]`. If L1 discovery supplies a log URL, use that URL and retain any `?backend=` parameter in the supplied links. The ZPT endpoint accepts an anonymous HTTPS GET. The MCP research tools provide these instructions offline. A browser or HTTP client can fetch the JSON when the researcher requests it. [Example log for FM 2, scan 13967376882](https://odin-smr.org/rest_api/v5/level1/2/13967376882/Log/) · [Download its ZPT](https://odin-smr.org/rest_api/v5/level1/2/13967376882/ptz/)
+2. Read the aligned arrays in `Data`: geometric `Altitude` in m, `Pressure` in Pa and `Temperature` in K. Check that the arrays have equal, nonzero lengths and retain their level order and any missing values. An HTTP 200 response with `"Data": {}` means no profile was returned for this lookup. Report connection failures, HTTP errors or malformed arrays separately. [PTZ field definitions, section 3.2.1.3](https://odin-smr.org/documents/IODD.pdf#page=11)
+3. Identify the result as the **archived scan ZPT**. QSMR interpolates the background onto its model pressure grid. The L2 `Temperature` field can be retrieved, and a gas product's `Apriori` is gas abundance. To attribute an exact ZPT to a historical retrieval, look for a run record that identifies the input version or checksum. The scan endpoint alone establishes the profile available at lookup time. Retain the source URL, access time and checksum of the downloaded response. [L2 product fields, section 2.4.1](https://odin-smr.org/documents/L2_DATA.pdf#page=9)
+
 ## Averaging-kernel representation is unresolved per release
 
 Historical L2 documentation describes gas kernels as relative-change quantities. The inspected pinned QSMR source instead retains log-state kernels when `LOG_ON` is active and rescales non-log kernels. Neither establishes a universal basis for every published Parquet product. Require the release-specific state transformation, normalization, input/output grids and provenance before applying an observation operator. [L2 format guide, printed pp.3,7](https://odin-smr.org/documents/L2_DATA.pdf)

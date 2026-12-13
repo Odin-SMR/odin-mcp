@@ -63,6 +63,15 @@ def test_search_is_bounded_deterministic_and_understands_subscripts():
     assert search_research_guidance("zzzxxyyunknownword")["results"] == []
 
 
+@pytest.mark.parametrize("query", ["ZPT", "PTZ", "scan background atmosphere"])
+def test_search_finds_scan_profile_lookup(query):
+    match, = search_research_guidance(query, limit=1)["results"]
+    content = get_research_topic(match["id"])
+    assert 'Data.URLS["URL-ptz"]' in content["markdown"]
+    assert "https://odin-smr.org/rest_api/v5/level1/2/13967376882/ptz/" in content["markdown"]
+    assert "iodd2020" in content["source_ids"]
+
+
 def test_species_search_does_not_match_inside_unrelated_words(monkeypatch):
     from odin_mcp import research
 

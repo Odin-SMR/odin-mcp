@@ -55,6 +55,11 @@ scope recorded. Do not invent citations or imply unavailable full text was read.
 
 ## Data access and cost boundaries
 
+For a scan's background atmosphere (ZPT), use `get_research_topic_tool("odin-contract")`.
+Its scan ZPT section takes you from the L2 frequency mode and scan ID to the L1
+log's `URL-ptz` link. It explains how to recognise an empty response and what
+evidence ties a particular historical retrieval to its input.
+
 Start with documentation unless the researcher requests observations. Data tools
 use anonymous public HTTPS; never ask the researcher to create an AWS account,
 configure a profile or provide credentials. Do not put tokens in chat, code or Git. Follow the client's own tool-approval
